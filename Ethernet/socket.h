@@ -378,6 +378,7 @@ int8_t  disconnect(uint8_t sn);
     @brief	Send data to the connected peer in TCP socket.
     @details It is used to send outgoing data to the connected socket.
     @note    It is valid only in TCP server or client mode. It can't send data greater than socket buffer size. \n
+            For UDP, IPRAW and MACRAW mode sockets use @ref sendto(). \n
             In block io mode, it waits until the previous send has completed (SEND_OK) and the socket buffer
             has room for the data, gives the data to the chip and returns. It does not wait until the data
             has been sent or acknowledged by the peer. \n
@@ -405,6 +406,7 @@ int32_t send(uint8_t sn, uint8_t * buf, uint16_t len);
     @details It is used to read incoming data from the connected socket.\n
             It returns the data that is in the socket buffer, at most <I>len</I> bytes.
     @note    It is valid only in TCP server or client mode. It can't receive data greater than socket buffer size. \n
+            For UDP, IPRAW and MACRAW mode sockets use @ref recvfrom(). \n
             In block io mode, it waits until the socket buffer has data. \n
             In non-block io mode, it returns @ref SOCK_BUSY immediately, without reading anything, when the
             socket buffer is empty, and otherwise reads the data as in block io mode. \n
@@ -446,6 +448,8 @@ int32_t recv(uint8_t sn, uint8_t * buf, uint16_t len);
     @note It is valid only in @ref Sn_MR_UDP4, @ref Sn_MR_UDP6, @ref Sn_MR_UDPD, @ref Sn_MR_IPRAW4, @ref Sn_MR_IPRAW6, and @ref Sn_MR_MACRAW. \n
          In UDP mode, It can send data as many as SOCKET RX buffer size if data is greater than SOCKET TX buffer size. \n
          In IPRAW and MACRAW mode, It should send data as many as MTU(maxium transmission unit) if data is greater than MTU. That is, <i>len</i> can't exceed to MTU.
+         In MACRAW mode, <i>buf</i> holds one complete Ethernet frame starting with the destination MAC address,
+         and <i>addr</i>, <i>port</i> and <i>addrlen</i> are ignored (<i>addr</i> may be NULL). \n
          In block io mode, It doesn't return until data send is completed.
          In non-block io mode(@ref SF_IO_NONBLOCK), It return @ref SOCK_BUSY immediately when SOCKET transimttable buffer size is not enough.
 */
@@ -480,6 +484,9 @@ int32_t recv(uint8_t sn, uint8_t * buf, uint16_t len);
          When SOCKET is opened with @ref Sn_MR_MACRAW or When it reads the the remained data of the previous datagram packet,
          the parameters such as <i>addr</i>, <i>port</i>, <i>addrlen</i> is ignored. \n
          Also, It can read data as many as the received datagram packet size if <i>len</i> is greater than the datagram packet size. \n
+         In MACRAW mode, the 2-byte packet information in the SOCKET RX buffer is consumed internally and <i>buf</i> receives
+         the Ethernet frame starting with the destination MAC address. A frame longer than 1514 bytes is treated as fatal:
+         the SOCKET is closed and @ref SOCKFATAL_PACKLEN is returned, so the application has to open it again. \n
          In block io mode, it doesn't return until data reception is completed. that is, it waits until any datagram packet is received in SOCKET RX buffer. \n
          In non-block io mode(@ref SF_IO_NONBLOCK), it return @ref SOCK_BUSY immediately when SOCKET RX buffer is empty. \n
 */
