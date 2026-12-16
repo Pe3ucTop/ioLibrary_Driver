@@ -924,6 +924,7 @@ static int32_t sendto_IO_6(uint8_t sn, uint8_t * buf, uint16_t len, uint8_t * ad
     uint16_t freesize = 0;
 #ifndef IPV6_AVAILABLE
     uint32_t taddr;
+    uint8_t  mr;
 #endif
 
     /*
@@ -981,20 +982,24 @@ static int32_t sendto_IO_6(uint8_t sn, uint8_t * buf, uint16_t len, uint8_t * ad
     CHECK_SOCKDATA();
     //M20140501 : For avoiding fatal error on memory align mismatched
     //if(*((uint32_t*)addr) == 0) return SOCKERR_IPINVALID;
-    //{
-    //uint32_t taddr;
-    taddr = ((uint32_t)addr[0]) & 0x000000FF;
-    taddr = (taddr << 8) + ((uint32_t)addr[1] & 0x000000FF);
-    taddr = (taddr << 8) + ((uint32_t)addr[2] & 0x000000FF);
-    taddr = (taddr << 8) + ((uint32_t)addr[3] & 0x000000FF);
-    //}
-    //
-    //if(*((uint32_t*)addr) == 0) return SOCKERR_IPINVALID;
-    if ((taddr == 0) && ((getSn_MR(sn)&Sn_MR_MACRAW) != Sn_MR_MACRAW)) {
-        return SOCKERR_IPINVALID;
-    }
-    if ((port  == 0) && ((getSn_MR(sn)&Sn_MR_MACRAW) != Sn_MR_MACRAW)) {
-        return SOCKERR_PORTZERO;
+    // In MACRAW mode addr and port are not used and may be NULL / 0.
+    mr = tmp & 0x0F;
+    if (mr != Sn_MR_MACRAW) {
+        //{
+        //uint32_t taddr;
+        taddr = ((uint32_t)addr[0]) & 0x000000FF;
+        taddr = (taddr << 8) + ((uint32_t)addr[1] & 0x000000FF);
+        taddr = (taddr << 8) + ((uint32_t)addr[2] & 0x000000FF);
+        taddr = (taddr << 8) + ((uint32_t)addr[3] & 0x000000FF);
+        //}
+        //
+        //if(*((uint32_t*)addr) == 0) return SOCKERR_IPINVALID;
+        if (taddr == 0) {
+            return SOCKERR_IPINVALID;
+        }
+        if (port == 0) {
+            return SOCKERR_PORTZERO;
+        }
     }
     tmp = getSn_SR(sn);
     //#if ( _WIZCHIP_ < 5200 )
@@ -1005,8 +1010,10 @@ static int32_t sendto_IO_6(uint8_t sn, uint8_t * buf, uint16_t len, uint8_t * ad
     //   if(tmp != SOCK_MACRAW && tmp != SOCK_UDP) return SOCKERR_SOCKSTATUS;
     //#endif
 
-    setSn_DIPR(sn, addr);
-    setSn_DPORT(sn, port);
+    if (mr != Sn_MR_MACRAW) {
+        setSn_DIPR(sn, addr);
+        setSn_DPORT(sn, port);
+    }
 #endif
 
     freesize = getSn_TxMAX(sn);
